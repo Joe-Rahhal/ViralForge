@@ -1,0 +1,48 @@
+name: Generate Space Video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate Short
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: llama-3.3-70b-versatile
+          TTS_VOICE: en-US-GuyNeural
+        run: python main.py --type short
+
+      - name: Save generated video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viralforge-space-video
+          path: |
+            output/*.mp4
+            output/*.json
+          if-no-files-found: warn
+          retention-days: 7
